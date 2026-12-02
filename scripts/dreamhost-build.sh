@@ -71,7 +71,7 @@ rm -rf "$STAGE"
 
 # Only now is it allowed near the live site. .dh-diag is DreamHost's own
 # symlink and is not ours to delete.
-rsync -rlpt --delete --exclude '.dh-diag' "$STAGE/" "$WEB/" >>"$out" 2>&1 \
+rsync -rlpt --delete --chmod=D755,F644 --exclude '.dh-diag' "$STAGE/" "$WEB/" >>"$out" 2>&1 \
   || fail "rsync to web root"
 
 # Confirm what is actually being served, not what we just built.

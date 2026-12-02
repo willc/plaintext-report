@@ -52,7 +52,7 @@ say "Sync to $ALIAS:$REMOTE"
 # complete site. Never reorder these two steps.
 # .dh-diag is DreamHost's own symlink into /dh/web/diag. It is not ours to
 # delete, so it is excluded rather than swept up by --delete.
-rsync -rlptz --delete --human-readable \
+rsync -rlptz --delete --human-readable --chmod=D755,F644 \
   --exclude '.DS_Store' \
   --exclude '.dh-diag' \
   dist/ "$ALIAS:$REMOTE/"
