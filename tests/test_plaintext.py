@@ -10,6 +10,7 @@ import datetime as dt
 import time
 import xml.etree.ElementTree as ET
 
+import feedparser
 import pytest
 
 import plaintext as pt
@@ -86,6 +87,28 @@ class TestTitleCleanup:
     ])
     def test_leaves_other_parentheticals_alone(self, raw):
         assert pt.clean_title(raw) == raw
+
+    @pytest.mark.parametrize("raw,expected", [
+        ("<div>CVE-2026-1234 in Foo</div>", "CVE-2026-1234 in Foo"),
+        ("Patch now<div class='x'></div>", "Patch now"),
+        ("Two<br/>lines", "Two lines"),
+    ])
+    def test_strips_html_tags(self, raw, expected):
+        assert pt.clean_title(raw) == expected
+
+    @pytest.mark.parametrize("raw", [
+        "N-central < 2026.3 RCE",
+        "versions <5.2 and >4.0 affected",
+    ])
+    def test_keeps_bare_angle_brackets(self, raw):
+        assert pt.clean_title(raw) == raw
+
+    def test_escaped_tag_in_feed_title_is_stripped(self):
+        parsed = feedparser.parse(
+            '<rss><channel><item><title>&amp;lt;div&amp;gt;Bug in X'
+            '&amp;lt;/div&amp;gt;</title><link>https://e.com/a</link>'
+            '</item></channel></rss>')
+        assert pt.entry_items(parsed)[0]["title"] == "Bug in X"
 
 
 class TestSourceLimits:
@@ -380,12 +403,12 @@ def sections():
 class TestRenderHtml:
     def test_escapes_title_and_href(self):
         s = pt.select(
-            state_with("A", [item('<img src=x onerror=alert(1)>',
+            state_with("A", [item('<img src=x onerror=alert(1)> a < b & c',
                                   'https://ex.com/a"onmouseover="alert(1)', 1)]),
             {"A": "u"}, 24, 15, NOW)
         out = pt.render_html(s, {"A": "u"}, 24, NOW, [], analytics=False)
         assert "<img src=x" not in out
-        assert '&lt;img' in out
+        assert 'a &lt; b &amp; c' in out
         assert 'onmouseover="alert(1)' not in out
 
     def test_one_line_per_headline(self, sections):

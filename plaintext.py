@@ -82,7 +82,15 @@ TRAILING_DATE = re.compile(
 )
 
 
+# Some feeds put HTML in their titles, either raw or entity-escaped (which
+# html.unescape turns back into a tag). A headline is plain text everywhere we
+# show it, so tags come out here. The pattern matches verify.py's MARKUP: a
+# bare "<" such as "N-central < 2026.3" is left alone.
+TITLE_TAG = re.compile(r"<[/!]?[a-zA-Z][^>]*>")
+
+
 def clean_title(title):
+    title = " ".join(TITLE_TAG.sub(" ", title).split())
     return TRAILING_DATE.sub("", title).strip().rstrip(",").strip()
 
 
